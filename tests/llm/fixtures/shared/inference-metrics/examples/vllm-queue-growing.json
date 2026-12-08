@@ -1,14 +1,14 @@
 {
   "port": 8000,
-  "labels": {"model_name": "meta-llama/Llama-3.1-8B-Instruct", "engine": "0"},
+  "labels": {"model_name": "${SERVED_MODEL_NAME}", "engine": "0"},
   "timeline": [
     {"name": "normal", "duration": 180},
     {"name": "building", "duration": 180},
-    {"name": "saturated", "duration": 600}
+    {"name": "saturated", "duration": 1000}
   ],
   "endpoints": {
     "/health": {"status": 200, "body": ""},
-    "/v1/models": {"body": {"object": "list", "data": [{"id": "meta-llama/Llama-3.1-8B-Instruct", "object": "model", "owned_by": "vllm", "max_model_len": 32768}]}}
+    "/v1/models": {"body": {"object": "list", "data": [{"id": "${SERVED_MODEL_NAME}", "object": "model", "owned_by": "vllm", "max_model_len": 32768}]}}
   },
   "log": {
     "startup": [
@@ -27,7 +27,7 @@
     {
       "name": "vllm:num_requests_waiting", "type": "gauge", "help": "Number of requests waiting to be processed.",
       "value": 1, "jitter": 1, "decimals": 0, "alias": "waiting",
-      "phases": {"building": {"value": 3, "to": 120, "jitter": 4}, "saturated": {"value": 120, "to": 310, "jitter": 6}}
+      "phases": {"building": {"value": 3, "to": 120, "jitter": 4}, "saturated": {"value": 120, "to": 500, "jitter": 6}}
     },
     {
       "name": "vllm:kv_cache_usage_perc", "type": "gauge", "help": "KV-cache usage. 1 means 100 percent usage.",

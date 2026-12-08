@@ -6,9 +6,14 @@ NVIDIA DCGM exporter) on clusters that have no GPU. Standard library only, so
 it runs on a plain python image. See README.md in this folder.
 
 Usage:
-  python3 metrics_stub.py [PROFILE]                   # serve; default /etc/app/profile.json
-  python3 metrics_stub.py [PROFILE] --render          # print /metrics once and exit
-  python3 metrics_stub.py [PROFILE] --render --at 420 # as it will look 420 s after start
+  python3 metrics_stub.py --profile P                    # serve
+  python3 metrics_stub.py --profile P --render           # print /metrics once and exit
+  python3 metrics_stub.py --profile P --render --at 420  # as it will look 420 s after start
+
+The profile path can also come from PROFILE_PATH (default /etc/app/profile.json).
+vLLM-style arguments are accepted so the pod spec looks like a vLLM server:
+--served-model-name (or --model) sets ${SERVED_MODEL_NAME} for the profile,
+--port sets the port, and any other argument is ignored.
 """
 
 import argparse
@@ -335,11 +340,19 @@ def make_handler(profile):
 def main():
     global ELAPSED_OVERRIDE
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("profile", nargs="?", default=os.environ.get("PROFILE_PATH", "/etc/app/profile.json"))
+    parser.add_argument("--profile", default=os.environ.get("PROFILE_PATH", "/etc/app/profile.json"))
     parser.add_argument("--render", action="store_true", help="print /metrics once and exit")
     parser.add_argument("--at", type=float, help="with --render: seconds after start to show")
-    args = parser.parse_args()
+    parser.add_argument("--model", help="vLLM-style; used as the model name if --served-model-name is not set")
+    parser.add_argument("--served-model-name", help="vLLM-style; available to the profile as ${SERVED_MODEL_NAME}")
+    parser.add_argument("--port", type=int, help="vLLM-style; overrides the profile's port")
+    # No positional arguments, so the value of an unknown option such as
+    # "--max-num-seqs 256" is ignored with it instead of being misread.
+    args, _ignored = parser.parse_known_args()
 
+    model_name = args.served_model_name or args.model
+    if model_name:
+        os.environ["SERVED_MODEL_NAME"] = model_name
     profile = load_profile(args.profile)
     if args.render:
         ELAPSED_OVERRIDE = args.at
@@ -347,7 +360,7 @@ def main():
         return
 
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    port = int(os.environ.get("PORT", profile.get("port", 8000)))
+    port = int(os.environ.get("PORT") or args.port or profile.get("port", 8000))
     server = ThreadingHTTPServer(("0.0.0.0", port), make_handler(profile))
     threading.Thread(target=write_logs, args=(profile,), daemon=True).start()
     server.serve_forever()
