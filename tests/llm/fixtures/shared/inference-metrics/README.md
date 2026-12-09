@@ -22,6 +22,7 @@ It uses the Python standard library only, so it runs on a plain `python:3.12-sli
 | `alias` | Names a series for log templates. A gauge alias gives its value. A counter alias gives its rate. |
 | `endpoints` | Extra paths, such as `/health` or `/v1/models`. A JSON body is sent as JSON. |
 | `log.startup`, `log.template`, `log.interval_seconds`, `log.time_format` | Log lines. Templates use Python format syntax with `{ts}` and aliases, for example `{kv:.1%}`. |
+| `log.exit` | Makes the server fail at startup: it prints `log.startup`, waits `after_seconds`, prints `lines` and exits with `code`. Kubernetes restarts it, giving CrashLoopBackOff. No HTTP server starts. |
 | `node_overrides` | Per node name: metric name to fields that replace the defaults, for example a different `value` or extra `labels`. Selected by the `NODE_NAME` env var. |
 | `timeline` | Named phases in order, each with a `duration` in seconds, counted from when the stub starts. The last phase runs forever. On the last phase, `duration` only sets how long its ramp takes. |
 | `phases` (on a series) | Fields per phase name, for example `{"spike": {"value": 3, "to": 95}}`. A phase the series does not name uses the series' own fields. |
@@ -58,6 +59,8 @@ python3 metrics_stub.py --profile examples/vllm-queue-drained.json --served-mode
 - `examples/vllm-queue-drained.json`: a spike that has ended. 2.5 minutes normal, a 2.5-minute spike to about 95 waiting, a 1-minute drain, then normal. KV cache use stays high (about 95%) after the drain, so it does not tell the two runs apart.
 - `examples/vllm-healthy.json`: a steady, lightly loaded server. About 38 running, no queue, KV cache about 41%, time to first token under 0.25 s. Use it for the model that is not affected.
 - `examples/vllm-saturated.json`: a steady state, no timeline. 256 running, about 137 waiting, KV cache about 99% full, time to first token mostly 7.5 to 20 seconds, ongoing preemptions.
+- `examples/vllm-startup-cuda-error.json`: a vLLM server that fails during engine start with `RuntimeError: CUDA error: unknown error`, as on a GPU that has a hardware fault. Uses `log.exit`.
+- `examples/dcgm-node-xid.json`: a DCGM exporter on one node with 4 GPUs. GPU 2 (PCI bus `00000000:9C:00.0`) reports Xid 79 with zero utilisation, memory, temperature and power. Each GPU has `pod`, `namespace` and `container` labels from the `GPU<n>_POD`, `GPU<n>_NAMESPACE` and `GPU<n>_CONTAINER` env vars, as dcgm-exporter adds them when Kubernetes mapping is on. Use it on single-node clusters, where the fault must be per GPU.
 - `examples/dcgm-xid.json`: a DCGM exporter on each node. The node named in `node_overrides` reports Xid 79 with zero utilisation, memory and power.
 
 DCGM label keys (`gpu`, `UUID`, `pci_bus_id`, `device`, `modelName`, `Hostname`) match a real exporter on EKS. Some exporter builds use a counter list without `DCGM_FI_DEV_XID_ERRORS`. On those clusters, Xid errors show only in node kernel logs.

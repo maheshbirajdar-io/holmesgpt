@@ -360,6 +360,18 @@ def main():
         return
 
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    crash = profile.get("log", {}).get("exit")
+    if crash:
+        # A server that fails while starting: log startup, wait, log the
+        # error lines and exit. Kubernetes restarts it: CrashLoopBackOff.
+        fields = log_fields(profile)
+        for line in profile["log"].get("startup", []):
+            print(line.format(**fields), flush=True)
+        time.sleep(float(crash.get("after_seconds", 3)))
+        for line in crash.get("lines", []):
+            print(line.format(**log_fields(profile)), flush=True)
+        sys.exit(int(crash.get("code", 1)))
+
     port = int(os.environ.get("PORT") or args.port or profile.get("port", 8000))
     server = ThreadingHTTPServer(("0.0.0.0", port), make_handler(profile))
     threading.Thread(target=write_logs, args=(profile,), daemon=True).start()

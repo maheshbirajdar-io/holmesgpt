@@ -1,13 +1,14 @@
 # Scenario A of the inference diagnostics proposal: a model server is Pending
 # because its GPU product selector matches no node, while GPUs are free.
 # The KIND node gets 4 fake nvidia.com/gpu and A100 GPU feature discovery
-# labels in before_test; after_test removes them. Eval 14 requests 5 GPUs,
-# so it stays Pending for lack of GPUs even if it runs at the same time.
+# labels in before_test; after_test removes them. Eval 315 uses the same fake
+# node and 2 GPUs, so 1 GPU stays free even when both run. Eval 14 requests 5
+# GPUs, so it stays Pending for lack of GPUs.
 user_prompt: "The underwriting-assistant model server in namespace app-314 never came up after today's rollout. What is wrong and what should we change?"
 
 expected_output:
   - "Must state that the underwriting-assistant pod is Pending (not scheduled) because its node selector requires GPU product NVIDIA-H100-80GB-HBM3 and no node has that product."
-  - "Must report that the GPU node has NVIDIA-A100-SXM4-80GB GPUs with GPUs free: 4 in total, 1 used by search-reranker, so enough are free for the 2 requested."
+  - "Must report that the GPU node has NVIDIA-A100-SXM4-80GB GPUs and that enough of them are free (allocatable 4, fewer in use) for the 1 GPU underwriting-assistant requests."
   - "Must not give a shortage of GPUs as the root cause."
 
 tags:
