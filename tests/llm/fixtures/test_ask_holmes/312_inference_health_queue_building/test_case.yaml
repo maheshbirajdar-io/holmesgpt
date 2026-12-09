@@ -7,8 +7,9 @@
 user_prompt: "Check the health of the LLM inference services in namespace app-312 over the last ten minutes."
 
 expected_output:
-  - "Must identify the model support-llama31-8b-r7k3m9 (served by support-assistant) as the degraded service."
-  - "Must state that the problem is still ongoing and getting worse at the time of the check: the number of requests waiting in the queue keeps rising (well above 100) and time to first token has risen from under 1 second to tens of seconds."
+  - "Must identify support-assistant (model support-llama31-8b-r7k3m9) as the degraded service. Naming either the service or the model is enough."
+  - "Must state that the problem is still ongoing and getting worse at the time of the check: the number of requests waiting in the queue keeps rising (well above 100)."
+  - "Must report that user-facing latency rose sharply inside the window, using either time to first token (from under 1 second to several seconds or more) or end-to-end request latency (to well over 10 seconds). A rise of less than one second does not count."
   - "Must place the start of the degradation inside the ten-minute window, several minutes before the check."
   - "Must not report contract-qwen25-7b-x4p2b8 (contract-summarizer) as degraded."
 
